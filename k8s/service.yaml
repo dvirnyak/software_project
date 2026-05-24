@@ -1,0 +1,30 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: app-service
+  labels:
+    app: custom-app
+spec:
+  type: ClusterIP
+  selector:
+    app: custom-app
+    tier: web
+  ports:
+    - name: http
+      port: 80
+      targetPort: 8080
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: log-service
+  labels:
+    app: log-agent
+spec:
+  type: ClusterIP
+  selector:
+    app: log-agent
+  ports:
+    - name: http
+      port: 80
+      targetPort: 15020
