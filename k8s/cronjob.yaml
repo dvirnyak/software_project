@@ -1,0 +1,30 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: log-archiver
+  labels:
+    app: log-archiver
+spec:
+  schedule: "*/10 * * * *"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 2
+  failedJobsHistoryLimit: 1
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          restartPolicy: OnFailure
+          containers:
+            - name: archiver
+              image: alpine:3.20
+              command:
+                - /bin/sh
+                - -c
+                - |
+                  apk add --no-cache curl tar >/dev/null
+                  TS=$(date +%Y%m%d%H%M%S)
+                  mkdir -p /tmp/logs
+                  curl -sf http://custom-app/logs -o /tmp/logs/app.log || true
+                  tar -czf /tmp/app-logs-${TS}.tar.gz -C /tmp logs
+                  ls -la /tmp/app-logs-${TS}.tar.gz
+                  echo "archive done: /tmp/app-logs-${TS}.tar.gz"
