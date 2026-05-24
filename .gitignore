@@ -1,0 +1,4 @@
+__pycache__/
+.deploy-tmp/
+.DS_Store
+*.pyc

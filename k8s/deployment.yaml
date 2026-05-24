@@ -1,0 +1,52 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: custom-app
+  labels:
+    app: custom-app
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: custom-app
+      tier: web
+  template:
+    metadata:
+      labels:
+        app: custom-app
+        tier: web
+      annotations:
+        checksum/config: "CONFIG_CHECKSUM"
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "8080"
+        prometheus.io/path: "/metrics"
+    spec:
+      containers:
+        - name: app
+          image: custom-app:local
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8080
+          envFrom:
+            - configMapRef:
+                name: custom-app-config
+          env:
+            - name: CONFIG_DIR
+              value: /app/config
+          volumeMounts:
+            - name: logs
+              mountPath: /app/logs
+            - name: config
+              mountPath: /app/config
+          readinessProbe:
+            httpGet:
+              path: /status
+              port: 8080
+            initialDelaySeconds: 2
+            periodSeconds: 3
+      volumes:
+        - name: logs
+          emptyDir: {}
+        - name: config
+          configMap:
+            name: custom-app-config

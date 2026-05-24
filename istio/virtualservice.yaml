@@ -1,0 +1,61 @@
+apiVersion: networking.istio.io/v1
+kind: VirtualService
+metadata:
+  name: app-routes
+spec:
+  hosts:
+    - "*"
+  gateways:
+    - app-gateway
+  http:
+    - match:
+        - uri:
+            exact: /
+      route:
+        - destination:
+            host: app-service
+            port:
+              number: 80
+    - match:
+        - uri:
+            exact: /status
+      route:
+        - destination:
+            host: app-service
+            port:
+              number: 80
+    - match:
+        - uri:
+            exact: /logs
+      route:
+        - destination:
+            host: app-service
+            port:
+              number: 80
+    - match:
+        - uri:
+            exact: /log
+          method:
+            exact: POST
+      fault:
+        delay:
+          percentage:
+            value: 100
+          fixedDelay: 2s
+      timeout: 1s
+      retries:
+        attempts: 2
+        perTryTimeout: 1s
+        retryOn: gateway-error,reset,connect-failure,refused-stream,unavailable,cancelled,deadline-exceeded,503
+      route:
+        - destination:
+            host: app-service
+            port:
+              number: 80
+    - match:
+        - uri:
+            prefix: /
+      directResponse:
+        status: 404
+        body:
+          string: not found
