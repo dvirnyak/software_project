@@ -56,10 +56,19 @@ install_prometheus() {
   helm upgrade --install "$HELM_RELEASE" prometheus-community/kube-prometheus-stack \
     -n monitoring --create-namespace \
     -f "$MON/prometheus-values.yaml" \
-    --wait --timeout 15m
+    --wait --timeout 20m
 
+  echo "waiting for prometheus operator..."
+  kubectl wait -n monitoring --for=condition=available deployment \
+    -l app.kubernetes.io/name=kube-prometheus-stack-prometheus-operator \
+    --timeout=600s 2>/dev/null || \
   kubectl wait -n monitoring --for=condition=available \
-    statefulset -l app.kubernetes.io/name=prometheus --timeout=300s
+    deployment/kube-prometheus-stack-operator --timeout=600s
+
+  echo "waiting for prometheus..."
+  kubectl wait -n monitoring --for=condition=ready pod \
+    -l app.kubernetes.io/name=prometheus \
+    --timeout=600s
 
   kubectl apply -f "$MON/servicemonitor.yaml"
   kubectl apply -f "$MON/podmonitor-istio.yaml"
